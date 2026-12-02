@@ -1,0 +1,19 @@
+{
+  "id": "/kgy-social-study/",
+  "name": "New 쿠도신이치",
+  "short_name": "New 쿠도신이치",
+  "description": "도시의 미래 탐구 기말 대비 실시간 AI 문제",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/kgy-social-study/",
+  "scope": "/kgy-social-study/",
+  "display": "standalone",
+  "theme_color": "#0B1D45",
+  "background_color": "#FAF6F0",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
