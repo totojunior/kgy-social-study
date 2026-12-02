@@ -7,8 +7,8 @@
  *   캐시에서 꺼내 쓸 수 있게 하려는 것. 옛 빌드 파일은 몇 개(MAX_OLD_ASSETS)만 남기고 정리한다.
  */
 // ↓ 두 줄은 빌드 때 vite.config.ts 의 kudoSwManifest 플러그인이 채운다 (빌드마다 내용이 달라져 새 워커가 설치됨).
-const BUILD_ID = "e59371164c7b";
-const BUILD_ASSETS = ["assets/busan-BJOyV_52.js","assets/capital-D5Y-_jWB.js","assets/index-CpnAhEtz.css","assets/index-ohkWIrGG.js","assets/korea-Cv3r6WI2.js","assets/seoul-DpdbPnrO.js","assets/world-BNXiCSEM.js"];
+const BUILD_ID = "1b6002712994";
+const BUILD_ASSETS = ["assets/busan-BJOyV_52.js","assets/capital-D5Y-_jWB.js","assets/index-B7BWpz53.js","assets/index-CpnAhEtz.css","assets/korea-Cv3r6WI2.js","assets/seoul-DpdbPnrO.js","assets/world-BNXiCSEM.js"];
 const CACHE = "kudo-shell-v1";
 const BASE = new URL(self.registration.scope).pathname; // "/kgy-social-study/"
 const SHELL = [
@@ -60,7 +60,7 @@ async function trimAssets(cache) {
 }
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(precache().then(() => self.skipWaiting()));
+  event.waitUntil(precache().catch(() => undefined).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -83,40 +83,66 @@ function isApiPath(pathname) {
   return /\/(functions|rest|auth|storage|realtime)\/v1\//.test(pathname);
 }
 
+// 캐시 저장소가 고장 나거나 꽉 차도(폰 저장 공간 부족, 손상) 앱이 흰 화면이 되지 않게:
+// 캐시 작업은 모두 실패를 삼키고, 네트워크 응답은 늘 그대로 돌려준다.
+async function openCache() {
+  try {
+    return await caches.open(CACHE);
+  } catch {
+    return null;
+  }
+}
+async function cacheMatch(cache, req) {
+  if (!cache) return undefined;
+  try {
+    return await cache.match(req);
+  } catch {
+    return undefined;
+  }
+}
+function cachePut(cache, req, res) {
+  if (!cache) return;
+  try {
+    cache.put(req, res).catch(() => undefined);
+  } catch {
+    /* 무시 */
+  }
+}
+
 async function networkFirstPage(request) {
-  const cache = await caches.open(CACHE);
+  const cache = await openCache();
   try {
     const res = await Promise.race([
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NAV_TIMEOUT_MS)),
     ]);
-    if (res && res.ok) cache.put(BASE, res.clone()).catch(() => undefined);
+    if (res && res.ok) cachePut(cache, BASE, res.clone());
     return res;
   } catch {
-    const cached = (await cache.match(BASE)) || (await cache.match(BASE + "index.html"));
+    const cached = (await cacheMatch(cache, BASE)) || (await cacheMatch(cache, BASE + "index.html"));
     if (cached) return cached;
     return fetch(request);
   }
 }
 
 async function cacheFirst(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+  const cache = await openCache();
+  const hit = await cacheMatch(cache, request);
   if (hit) return hit;
   const res = await fetch(request);
-  if (res.ok && res.type === "basic") {
-    await cache.put(request, res.clone());
+  if (res.ok && res.type === "basic" && cache) {
+    cachePut(cache, request, res.clone());
     trimAssets(cache).catch(() => undefined);
   }
   return res;
 }
 
 async function staleWhileRevalidate(request) {
-  const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
+  const cache = await openCache();
+  const hit = await cacheMatch(cache, request);
   const net = fetch(request)
     .then((res) => {
-      if (res.ok && res.type === "basic") cache.put(request, res.clone()).catch(() => undefined);
+      if (res.ok && res.type === "basic") cachePut(cache, request, res.clone());
       return res;
     })
     .catch(() => hit);
@@ -132,14 +158,14 @@ self.addEventListener("fetch", (event) => {
   if (isApiPath(url.pathname)) return;
 
   if (req.mode === "navigate") {
-    event.respondWith(networkFirstPage(req));
+    event.respondWith(networkFirstPage(req).catch(() => fetch(req)));
     return;
   }
   if (url.pathname.startsWith(BASE + "assets/")) {
-    event.respondWith(cacheFirst(req)); // 파일 이름에 해시가 있어 내용이 바뀌면 주소도 바뀐다
+    event.respondWith(cacheFirst(req).catch(() => fetch(req))); // 파일 이름에 해시가 있어 내용이 바뀌면 주소도 바뀐다
     return;
   }
   if (SHELL.includes(url.pathname)) {
-    event.respondWith(staleWhileRevalidate(req));
+    event.respondWith(staleWhileRevalidate(req).catch(() => fetch(req)));
   }
 });
