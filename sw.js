@@ -7,8 +7,8 @@
  *   캐시에서 꺼내 쓸 수 있게 하려는 것. 옛 빌드 파일은 몇 개(MAX_OLD_ASSETS)만 남기고 정리한다.
  */
 // ↓ 두 줄은 빌드 때 vite.config.ts 의 kudoSwManifest 플러그인이 채운다 (빌드마다 내용이 달라져 새 워커가 설치됨).
-const BUILD_ID = "1b6002712994";
-const BUILD_ASSETS = ["assets/busan-BJOyV_52.js","assets/capital-D5Y-_jWB.js","assets/index-B7BWpz53.js","assets/index-CpnAhEtz.css","assets/korea-Cv3r6WI2.js","assets/seoul-DpdbPnrO.js","assets/world-BNXiCSEM.js"];
+const BUILD_ID = "420cba6e3061";
+const BUILD_ASSETS = ["assets/busan-BJOyV_52.js","assets/capital-D5Y-_jWB.js","assets/index-CGu7YO4F.css","assets/index-DF7ePAUX.js","assets/korea-Cv3r6WI2.js","assets/seoul-DpdbPnrO.js","assets/world-BNXiCSEM.js"];
 const CACHE = "kudo-shell-v1";
 const BASE = new URL(self.registration.scope).pathname; // "/kgy-social-study/"
 const SHELL = [
